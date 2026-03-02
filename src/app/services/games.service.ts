@@ -77,8 +77,7 @@ export class GamesService {
       //'sec-fetch-dest': 'empty',
       //'sec-fetch-mode': 'cors',
       //'sec-fetch-site': 'cross-site',
-      //'Referer': 'https://www.voorwaartskkc.be/',
-      'Referrer-Policy': 'strict-origin-when-cross-origin'
+      //'Referer': 'https://www.voorwaartskkc.be/'
     });
 
     const body = new URLSearchParams({
