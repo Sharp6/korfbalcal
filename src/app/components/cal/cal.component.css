@@ -126,3 +126,13 @@
     justify-content: flex-start;
   }
 }
+
+.source-warning {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #e3c08a;
+  background: #fdf6e7;
+  color: #6b4e16;
+  font-size: 14px;
+}

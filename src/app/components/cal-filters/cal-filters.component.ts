@@ -8,6 +8,7 @@ import { MatNativeDateModule } from '@angular/material/core';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { CalFilters } from '../../models/cal-filters.model';
+import { TeamOption } from '../../models/game.model';
 
 @Component({
   selector: 'app-cal-filters',
@@ -27,17 +28,19 @@ import { CalFilters } from '../../models/cal-filters.model';
   styleUrl: './cal-filters.component.css'
 })
 export class CalFiltersComponent implements OnChanges {
-  @Input({ required: true }) teams: string[] = [];
+  /** Afgeleid uit de opgehaalde wedstrijden; kan dus wijzigen per periode. */
+  @Input({ required: true }) teams: TeamOption[] = [];
   @Input({ required: true }) filters!: CalFilters;
   @Output() filtersChange = new EventEmitter<CalFilters>();
 
-  selectedTeams = new FormControl<string[]>([]);
-  onlyHomeGames = new FormControl(false);
-  startDate = new FormControl<Date | null>(null);
-  endDate = new FormControl<Date | null>(null);
+  /** Uitgevinkte ploegen. Leeg = alles zichtbaar. */
+  readonly deselectedTeams = new FormControl<string[]>([], { nonNullable: true });
+  readonly onlyHomeGames = new FormControl(false);
+  readonly startDate = new FormControl<Date | null>(null);
+  readonly endDate = new FormControl<Date | null>(null);
 
-  filterForm = new FormGroup({
-    selectedTeams: this.selectedTeams,
+  readonly filterForm = new FormGroup({
+    deselectedTeams: this.deselectedTeams,
     onlyHomeGames: this.onlyHomeGames,
     startDate: this.startDate,
     endDate: this.endDate
@@ -45,20 +48,20 @@ export class CalFiltersComponent implements OnChanges {
 
   constructor() {
     this.filterForm.valueChanges.subscribe(values => {
-      const next: CalFilters = {
-        selectedTeams: values.selectedTeams ?? [],
+      this.filtersChange.emit({
+        deselectedTeams: values.deselectedTeams ?? [],
         onlyHomeGames: values.onlyHomeGames ?? false,
-        startDate: values.startDate ?? new Date(),
-        endDate: values.endDate ?? new Date()
-      };
-      this.filtersChange.emit(next);
+        startDate: values.startDate ?? this.filters.startDate,
+        endDate: values.endDate ?? this.filters.endDate
+      });
     });
   }
 
   ngOnChanges(changes: SimpleChanges) {
     if (changes['filters'] && this.filters) {
+      // emitEvent: false, anders stuurt dit de wijziging weer naar de ouder terug.
       this.filterForm.patchValue({
-        selectedTeams: this.filters.selectedTeams,
+        deselectedTeams: this.filters.deselectedTeams,
         onlyHomeGames: this.filters.onlyHomeGames,
         startDate: this.filters.startDate,
         endDate: this.filters.endDate
@@ -66,26 +69,26 @@ export class CalFiltersComponent implements OnChanges {
     }
   }
 
+  isTeamSelected(teamId: string): boolean {
+    return !this.deselectedTeams.value.includes(teamId);
+  }
+
+  toggleTeam(teamId: string, checked: boolean) {
+    const next = new Set(this.deselectedTeams.value);
+    if (checked) {
+      next.delete(teamId);
+    } else {
+      next.add(teamId);
+    }
+    this.deselectedTeams.setValue([...next]);
+  }
+
   selectAllTeams() {
-    this.selectedTeams.setValue(this.teams.slice());
+    this.deselectedTeams.setValue([]);
   }
 
   deselectAllTeams() {
-    this.selectedTeams.setValue([]);
-  }
-
-  isTeamSelected(team: string) {
-    return this.selectedTeams.value?.includes(team) ?? false;
-  }
-
-  toggleTeam(team: string, checked: boolean) {
-    const next = new Set(this.selectedTeams.value ?? []);
-    if (checked) {
-      next.add(team);
-    } else {
-      next.delete(team);
-    }
-    this.selectedTeams.setValue(Array.from(next));
+    this.deselectedTeams.setValue(this.teams.map(team => team.id));
   }
 
   setNextDaysRange(days: number) {

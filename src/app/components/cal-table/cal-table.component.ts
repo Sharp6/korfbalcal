@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { MatTableModule } from '@angular/material/table';
 import { MatIconModule } from '@angular/material/icon';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { Game, OTHER_TEAM_ID } from '../../models/game.model';
 
 @Component({
   selector: 'app-cal-table',
@@ -12,23 +13,18 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
   styleUrl: './cal-table.component.css'
 })
 export class CalTableComponent {
-  @Input({ required: true }) games: any[] = [];
+  @Input({ required: true }) games: Game[] = [];
   @Input() displayedColumns: string[] = ['title', 'team', 'isHomeGame', 'date', 'time'];
-  @Input() deselectedIds = new Set<string>();
-  @Input() gameIdFn: (game: any) => string = (game) => this.defaultGameId(game);
-  @Output() selectionChange = new EventEmitter<{ game: any; selected: boolean }>();
+  @Input() deselectedIds: ReadonlySet<string> = new Set();
+  @Output() selectionChange = new EventEmitter<{ game: Game; selected: boolean }>();
 
-  isSelected(game: any) {
-    return !this.deselectedIds.has(this.gameIdFn(game));
+  readonly otherTeamId = OTHER_TEAM_ID;
+
+  isSelected(game: Game): boolean {
+    return !this.deselectedIds.has(game.id);
   }
 
-  toggleSelection(game: any, checked: boolean) {
+  toggleSelection(game: Game, checked: boolean) {
     this.selectionChange.emit({ game, selected: checked });
-  }
-
-  private defaultGameId(game: any) {
-    const start = new Date(game.start).toISOString();
-    const end = new Date(game.end).toISOString();
-    return `${start}|${end}|${game.title}`;
   }
 }

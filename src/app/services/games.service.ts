@@ -1,94 +1,95 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Injectable } from '@angular/core';
-import { BehaviorSubject, distinctUntilChanged, map, Observable, shareReplay, switchMap } from 'rxjs';
-import { environment } from '../../environments/environment';
+import { inject, Injectable, InjectionToken } from '@angular/core';
+import {
+  BehaviorSubject, catchError, combineLatest, distinctUntilChanged, map,
+  Observable, of, shareReplay, switchMap
+} from 'rxjs';
+import { Game, TeamOption } from '../models/game.model';
+import { deriveTeamOptions } from './game-mapping';
+import { DateRange, GameSource, GameSourceError } from './sources/game-source';
+
+/**
+ * De bronnen waaruit de wedstrijden komen, in volgorde van belangrijkheid.
+ * Een bron toevoegen of weghalen gebeurt hier en nergens anders.
+ */
+export const GAME_SOURCES = new InjectionToken<GameSource[]>('GAME_SOURCES');
+
+interface SourceResult {
+  readonly games: Game[];
+  readonly error: GameSourceError | null;
+}
 
 @Injectable({
   providedIn: 'root'
 })
 export class GamesService {
+  private readonly sources = inject(GAME_SOURCES);
 
-  teams = ['VOORW A', 'VOORW B', 'U11', 'U13', 'U15', 'U17', 'U19'];
-  defaultStartDate = new Date();
-  defaultEndDate = new Date(new Date().getFullYear(), 11, 31, 23, 59);
+  readonly defaultStartDate = new Date();
+  readonly defaultEndDate = new Date(new Date().getFullYear(), 11, 31, 23, 59);
 
-  private apiUrl = `${environment.apiBaseUrl}/ajax/calendar/events`;
-  private dateRange$ = new BehaviorSubject<{ start: Date; end: Date }>({
+  private readonly dateRange$ = new BehaviorSubject<DateRange>({
     start: this.defaultStartDate,
     end: this.defaultEndDate
   });
 
-  constructor(private http: HttpClient) { }
-
-  private _events$: Observable<any> = this.dateRange$.pipe(
+  private readonly results$: Observable<SourceResult[]> = this.dateRange$.pipe(
     distinctUntilChanged((prev, next) =>
       prev.start.getTime() === next.start.getTime() &&
       prev.end.getTime() === next.end.getTime()
     ),
-    switchMap(range => this.fetchEvents(range.start, range.end)),
-    shareReplay(1)
+    switchMap(range => combineLatest(this.sources.map(source => this.load(source, range)))),
+    shareReplay({ bufferSize: 1, refCount: true })
   );
 
-  games$:Observable<any[]> = this._events$.pipe(
-    map(events => {
-      return events
-        .filter((e: { eventType: number; }) => e.eventType == 3)
-        .map((game: { title: string | string[]; team: string; }) => {
-          this.teams.forEach(team => {
-            if (game.title.includes(team)) {``
-              game.team = team;
-            }
-          });
-          return game;
-        })
-        .map((game: { title: string; isHomeGame: boolean; }) => {
-          if (game.title.startsWith("VW") || game.title.startsWith("VOORW")) {
-            game.isHomeGame = true;
-          } else {
-            game.isHomeGame = false;
-          }
-          game.title = game.title.replace('VOORW', 'VW');
-          return game;
-        });
-    })
-  )
+  /** Alle wedstrijden, uit alle bronnen, gesorteerd op aanvangstijd. */
+  readonly games$: Observable<Game[]> = this.results$.pipe(
+    map(results => dedupeById(results.flatMap(result => result.games))),
+    map(games => [...games].sort((a, b) => a.start.getTime() - b.start.getTime())),
+    shareReplay({ bufferSize: 1, refCount: true })
+  );
 
-  setDateRange(start: Date, end: Date) {
+  /** De ploegen die in de huidige periode daadwerkelijk voorkomen. */
+  readonly teams$: Observable<TeamOption[]> = this.games$.pipe(
+    map(games => deriveTeamOptions(games)),
+    shareReplay({ bufferSize: 1, refCount: true })
+  );
+
+  /**
+   * Bronnen die deze keer niets opleverden. De app blijft werken op wat er wel
+   * is; dit is bedoeld om dat eerlijk te tonen in plaats van stil minder
+   * wedstrijden te laten zien.
+   */
+  readonly sourceErrors$: Observable<GameSourceError[]> = this.results$.pipe(
+    map(results => results.map(result => result.error).filter((e): e is GameSourceError => e !== null)),
+    shareReplay({ bufferSize: 1, refCount: true })
+  );
+
+  setDateRange(start: Date, end: Date): void {
     this.dateRange$.next({ start, end });
   }
 
-  private formatDateTime(date: Date): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    const hours = String(date.getHours()).padStart(2, '0');
-    const minutes = String(date.getMinutes()).padStart(2, '0');
-    return `${year}-${month}-${day} ${hours}:${minutes}`;
+  private load(source: GameSource, range: DateRange): Observable<SourceResult> {
+    return source.fetchGames(range).pipe(
+      map(games => ({ games, error: null } as SourceResult)),
+      catchError(error => of<SourceResult>({
+        games: [],
+        error: {
+          sourceId: source.id,
+          sourceLabel: source.label,
+          message: error?.message ?? 'onbekende fout'
+        }
+      }))
+    );
   }
+}
 
-  fetchEvents(start: Date, end: Date): Observable<any> {
-    const headers = new HttpHeaders({
-      'accept': '*/*',
-      'accept-language': 'nl-NL,nl;q=0.9,en-US;q=0.8,en;q=0.7',
-      'content-type': 'application/x-www-form-urlencoded; charset=UTF-8',
-      //'sec-ch-ua': '"Chromium";v="134", "Not:A-Brand";v="24", "Google Chrome";v="134"',
-      //'sec-ch-ua-mobile': '?0',
-      //'sec-ch-ua-platform': '"macOS"',
-      //'sec-fetch-dest': 'empty',
-      //'sec-fetch-mode': 'cors',
-      //'sec-fetch-site': 'cross-site',
-      //'Referer': 'https://www.voorwaartskkc.be/'
-    });
-
-    const body = new URLSearchParams({
-      languageId: '2',
-      view: 'website',
-      'widget-settings-id': '40233',
-      'filter-search': '',
-      'fc-start': this.formatDateTime(start),
-      'fc-end': this.formatDateTime(end)
-    }).toString();
-
-    return this.http.post(this.apiUrl, body, { headers });
+/** Het Twizzit-event-id is leidend als een wedstrijd in twee bronnen opduikt. */
+function dedupeById(games: readonly Game[]): Game[] {
+  const byId = new Map<string, Game>();
+  for (const game of games) {
+    if (!byId.has(game.id)) {
+      byId.set(game.id, game);
+    }
   }
+  return [...byId.values()];
 }

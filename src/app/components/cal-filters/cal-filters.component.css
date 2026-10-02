@@ -46,3 +46,13 @@
   gap: 8px;
   margin: 4px 0 12px;
 }
+
+.team-count {
+  color: #5b6470;
+  font-size: 0.85em;
+}
+
+.teams-empty {
+  color: #5b6470;
+  font-size: 0.9em;
+}

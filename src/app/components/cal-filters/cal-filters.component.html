@@ -1,17 +1,19 @@
 <div class="cal-controls">
   <div class="teams-panel">
     <div class="teams-header">
-      <span class="teams-title">Teams</span>
+      <span class="teams-title">Ploegen</span>
       <div class="teams-actions">
-        <button mat-stroked-button type="button" (click)="selectAllTeams()">Select all</button>
-        <button mat-stroked-button type="button" (click)="deselectAllTeams()">Deselect all</button>
+        <button mat-stroked-button type="button" (click)="selectAllTeams()">Alles aan</button>
+        <button mat-stroked-button type="button" (click)="deselectAllTeams()">Alles uit</button>
       </div>
     </div>
     <div class="teams-list">
-      @for (team of teams; track team) {
-      <mat-checkbox [checked]="isTeamSelected(team)" (change)="toggleTeam(team, $event.checked)">
-        {{team}}
+      @for (team of teams; track team.id) {
+      <mat-checkbox [checked]="isTeamSelected(team.id)" (change)="toggleTeam(team.id, $event.checked)">
+        {{ team.label }} <span class="team-count">({{ team.count }})</span>
       </mat-checkbox>
+      } @empty {
+      <span class="teams-empty">Nog geen ploegen gevonden in deze periode.</span>
       }
     </div>
   </div>
@@ -34,7 +36,6 @@
       <button mat-stroked-button type="button" (click)="setNextDaysRange(90)">Volgende 90 dagen</button>
     </div>
   </div>
-  
 
-  <mat-checkbox [formControl]="onlyHomeGames">Thuiswedstrijden</mat-checkbox>
+  <mat-checkbox [formControl]="onlyHomeGames">Enkel thuiswedstrijden</mat-checkbox>
 </div>
