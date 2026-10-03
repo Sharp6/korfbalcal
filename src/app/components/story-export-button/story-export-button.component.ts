@@ -1,46 +1,46 @@
-import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { StoryExportService } from '../../services/story-export.service';
 
 @Component({
   selector: 'app-story-export-button',
   standalone: true,
-  imports: [CommonModule, MatButtonModule],
+  imports: [MatButtonModule],
   templateUrl: './story-export-button.component.html',
-  styleUrl: './story-export-button.component.css'
+  styleUrl: './story-export-button.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class StoryExportButtonComponent {
-  @Input() target: HTMLElement | null = null;
-  @Input() selector = '.story-canvas';
-  @Input() filename = 'story-export.png';
-  @Input() width = 1080;
-  @Input() disabled = false;
+  private readonly exportService = inject(StoryExportService);
 
-  exporting = false;
-  errorMessage = '';
+  readonly target = input<HTMLElement | null>(null);
+  readonly selector = input('.story-canvas');
+  readonly filename = input('story-export.png');
+  readonly width = input(1080);
+  readonly disabled = input(false);
 
-  constructor(private exportService: StoryExportService) {}
+  readonly exporting = signal(false);
+  readonly errorMessage = signal('');
 
   async exportImage() {
-    if (this.exporting || this.disabled) {
+    if (this.exporting() || this.disabled()) {
       return;
     }
 
-    this.exporting = true;
-    this.errorMessage = '';
+    this.exporting.set(true);
+    this.errorMessage.set('');
     try {
       await this.exportService.exportPng({
-        target: this.target,
-        selector: this.selector,
-        filename: this.filename,
-        width: this.width
+        target: this.target(),
+        selector: this.selector(),
+        filename: this.filename(),
+        width: this.width()
       });
     } catch (error) {
-      this.errorMessage = 'Export mislukt. Probeer opnieuw.';
+      this.errorMessage.set('Export mislukt. Probeer opnieuw.');
       console.error(error);
     } finally {
-      this.exporting = false;
+      this.exporting.set(false);
     }
   }
 }

@@ -5,8 +5,8 @@
                 @for (step of steps; track step.id) {
                 <button
                     class="wizard-step"
-                    [class.is-active]="currentStep === step.id"
-                    [attr.aria-current]="currentStep === step.id ? 'step' : null"
+                    [class.is-active]="currentStep() === step.id"
+                    [attr.aria-current]="currentStep() === step.id ? 'step' : null"
                     (click)="goToStep(step.id)"
                     type="button"
                 >
@@ -16,10 +16,10 @@
                 }
             </div>
             <div class="wizard-actions">
-                <button type="button" class="wizard-btn" (click)="previousStep()" [disabled]="currentStep === 1">
+                <button type="button" class="wizard-btn" (click)="previousStep()" [disabled]="currentStep() === 1">
                     Vorige
                 </button>
-                <button type="button" class="wizard-btn primary" (click)="nextStep()" [disabled]="currentStep === steps.length">
+                <button type="button" class="wizard-btn primary" (click)="nextStep()" [disabled]="currentStep() === steps.length">
                     Volgende
                 </button>
             </div>
@@ -27,40 +27,43 @@
 
         <div class="wizard-content">
             <div class="wizard-left">
-                @if (currentStep === 1) {
+                @if (currentStep() === 1) {
                 <div class="wizard-step-panel">
-                    @for (error of (sourceErrors$ | async) ?? []; track error.sourceId) {
+                    @for (error of sourceErrors(); track error.sourceId) {
                     <p class="source-warning" role="status">
                         {{ error.sourceLabel }} kon niet geladen worden, deze wedstrijden ontbreken.
                     </p>
                     }
                     <app-cal-filters
-                        [teams]="(teams$ | async) ?? []"
-                        [filters]="filters"
+                        [teams]="teams()"
+                        [filters]="filters()"
                         (filtersChange)="onFiltersChange($event)"
                     />
+                    @if (isLoading()) {
+                    <p class="cal-loading" role="status">Wedstrijden ophalen…</p>
+                    }
                     <div class="cal-table">
                         <app-cal-table
-                            [games]="(filteredGames$ | async) ?? []"
+                            [games]="filteredGames()"
                             [displayedColumns]="displayedColumns"
-                            [deselectedIds]="deselectedGameIds"
+                            [deselectedIds]="deselectedGameIds()"
                             (selectionChange)="onGameSelectionChange($event)"
                         />
                     </div>
                 </div>
                 }
 
-                @if (currentStep === 2) {
+                @if (currentStep() === 2) {
                 <div class="wizard-step-panel">
                     <app-story-controls
-                        [settings]="storySettings"
+                        [settings]="storySettings()"
                         [presets]="presets"
-                        (settingsChange)="onStorySettingsChange($event)"
+                        (settingsChange)="storySettings.set($event)"
                     />
                 </div>
                 }
 
-                @if (currentStep === 3) {
+                @if (currentStep() === 3) {
                 <div class="wizard-step-panel">
                     <app-story-export-button [target]="storyCapture" />
                 </div>
@@ -70,16 +73,16 @@
             <div class="wizard-right">
                 <div class="story-panel-preview" #storyCapture>
                     <app-story-preview
-                        [groups]="(storyGroups$ | async) ?? []"
-                        [backgroundUrl]="storySettings.backgroundEnabled ? storySettings.backgroundUrl : null"
-                        [fillPills]="storySettings.fillPills"
-                        [showLogo]="storySettings.showLogo"
-                        [logoUrl]="storySettings.logoUrl"
-                        [logoMarginTop]="storySettings.logoMarginTop"
-                        [logoMarginBottom]="storySettings.logoMarginBottom"
-                        [title]="storySettings.titleText"
-                        [logoPosition]="storySettings.logoPosition"
-                        [backgroundSettings]="storySettings.backgroundSettings"
+                        [groups]="storyGroups()"
+                        [backgroundUrl]="storySettings().backgroundEnabled ? storySettings().backgroundUrl : null"
+                        [fillPills]="storySettings().fillPills"
+                        [showLogo]="storySettings().showLogo"
+                        [logoUrl]="storySettings().logoUrl"
+                        [logoMarginTop]="storySettings().logoMarginTop"
+                        [logoMarginBottom]="storySettings().logoMarginBottom"
+                        [title]="storySettings().titleText"
+                        [logoPosition]="storySettings().logoPosition"
+                        [backgroundSettings]="storySettings().backgroundSettings"
                     />
                 </div>
             </div>

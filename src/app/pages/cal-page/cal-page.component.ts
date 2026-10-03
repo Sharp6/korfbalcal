@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { CalComponent } from '../../components/cal/cal.component';
 
 @Component({
@@ -6,6 +6,7 @@ import { CalComponent } from '../../components/cal/cal.component';
   standalone: true,
   imports: [CalComponent],
   templateUrl: './cal-page.component.html',
-  styleUrl: './cal-page.component.css'
+  styleUrl: './cal-page.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CalPageComponent {}

@@ -1,8 +1,6 @@
-import { inject, Injectable, InjectionToken } from '@angular/core';
-import {
-  BehaviorSubject, catchError, combineLatest, distinctUntilChanged, map,
-  Observable, of, shareReplay, switchMap
-} from 'rxjs';
+import { computed, inject, Injectable, InjectionToken, signal, Signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { catchError, combineLatest, map, Observable, of } from 'rxjs';
 import { Game, TeamOption } from '../models/game.model';
 import { deriveTeamOptions } from './game-mapping';
 import { DateRange, GameSource, GameSourceError } from './sources/game-source';
@@ -27,47 +25,68 @@ export class GamesService {
   readonly defaultStartDate = new Date();
   readonly defaultEndDate = new Date(new Date().getFullYear(), 11, 31, 23, 59);
 
-  private readonly dateRange$ = new BehaviorSubject<DateRange>({
-    start: this.defaultStartDate,
-    end: this.defaultEndDate
+  /**
+   * De gevraagde periode. De eigen `equal` doet wat `distinctUntilChanged`
+   * eerder deed: twee Date-objecten met dezelfde tijd zijn nooit `===`, dus
+   * zonder dit zou elke set opnieuw ophalen.
+   */
+  private readonly dateRange = signal<DateRange>(
+    { start: this.defaultStartDate, end: this.defaultEndDate },
+    {
+      equal: (a, b) =>
+        a.start.getTime() === b.start.getTime() && a.end.getTime() === b.end.getTime()
+    }
+  );
+
+  /**
+   * `rxResource` vervangt de keten van BehaviorSubject -> switchMap ->
+   * shareReplay: het volgt het request-signaal, annuleert een lopende aanvraag
+   * bij een nieuwe periode, en levert waarde, laadtoestand en fout als signalen.
+   *
+   * Let op: experimenteel in Angular 19. Bij een upgrade naar 20 heet `request`
+   * voortaan `params` -- dat is de enige plek die dan moet wijzigen.
+   */
+  private readonly results = rxResource<SourceResult[], DateRange>({
+    request: () => this.dateRange(),
+    loader: ({ request }) => this.loadAll(request),
+    defaultValue: []
   });
 
-  private readonly results$: Observable<SourceResult[]> = this.dateRange$.pipe(
-    distinctUntilChanged((prev, next) =>
-      prev.start.getTime() === next.start.getTime() &&
-      prev.end.getTime() === next.end.getTime()
-    ),
-    switchMap(range => combineLatest(this.sources.map(source => this.load(source, range)))),
-    shareReplay({ bufferSize: 1, refCount: true })
-  );
+  /** Of er op dit moment opgehaald wordt. */
+  readonly isLoading: Signal<boolean> = this.results.isLoading;
 
   /** Alle wedstrijden, uit alle bronnen, gesorteerd op aanvangstijd. */
-  readonly games$: Observable<Game[]> = this.results$.pipe(
-    map(results => dedupeById(results.flatMap(result => result.games))),
-    map(games => [...games].sort((a, b) => a.start.getTime() - b.start.getTime())),
-    shareReplay({ bufferSize: 1, refCount: true })
-  );
+  readonly games: Signal<Game[]> = computed(() => {
+    const games = dedupeById(this.results.value().flatMap(result => result.games));
+    return [...games].sort((a, b) => a.start.getTime() - b.start.getTime());
+  });
 
   /** De ploegen die in de huidige periode daadwerkelijk voorkomen. */
-  readonly teams$: Observable<TeamOption[]> = this.games$.pipe(
-    map(games => deriveTeamOptions(games)),
-    shareReplay({ bufferSize: 1, refCount: true })
-  );
+  readonly teams: Signal<TeamOption[]> = computed(() => deriveTeamOptions(this.games()));
 
   /**
    * Bronnen die deze keer niets opleverden. De app blijft werken op wat er wel
    * is; dit is bedoeld om dat eerlijk te tonen in plaats van stil minder
    * wedstrijden te laten zien.
    */
-  readonly sourceErrors$: Observable<GameSourceError[]> = this.results$.pipe(
-    map(results => results.map(result => result.error).filter((e): e is GameSourceError => e !== null)),
-    shareReplay({ bufferSize: 1, refCount: true })
+  readonly sourceErrors: Signal<GameSourceError[]> = computed(() =>
+    this.results.value()
+      .map(result => result.error)
+      .filter((error): error is GameSourceError => error !== null)
   );
 
   setDateRange(start: Date, end: Date): void {
-    this.dateRange$.next({ start, end });
+    this.dateRange.set({ start, end });
   }
 
+  private loadAll(range: DateRange): Observable<SourceResult[]> {
+    if (this.sources.length === 0) {
+      return of([]);
+    }
+    return combineLatest(this.sources.map(source => this.load(source, range)));
+  }
+
+  /** HttpClient blijft Observables leveren; dit is de enige plek die dat nog ziet. */
   private load(source: GameSource, range: DateRange): Observable<SourceResult> {
     return source.fetchGames(range).pipe(
       map(games => ({ games, error: null } as SourceResult)),

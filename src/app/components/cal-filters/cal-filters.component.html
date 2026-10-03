@@ -8,7 +8,7 @@
       </div>
     </div>
     <div class="teams-list">
-      @for (team of teams; track team.id) {
+      @for (team of teams(); track team.id) {
       <mat-checkbox [checked]="isTeamSelected(team.id)" (change)="toggleTeam(team.id, $event.checked)">
         {{ team.label }} <span class="team-count">({{ team.count }})</span>
       </mat-checkbox>
@@ -22,8 +22,12 @@
     <mat-form-field>
       <mat-label>Datum bereik</mat-label>
       <mat-date-range-input [rangePicker]="picker">
-        <input matStartDate [formControl]="startDate" placeholder="Startdatum">
-        <input matEndDate [formControl]="endDate" placeholder="Einddatum">
+        <input matStartDate placeholder="Startdatum"
+               [ngModel]="filters().startDate" [ngModelOptions]="{ standalone: true }"
+               (ngModelChange)="setStartDate($event)">
+        <input matEndDate placeholder="Einddatum"
+               [ngModel]="filters().endDate" [ngModelOptions]="{ standalone: true }"
+               (ngModelChange)="setEndDate($event)">
       </mat-date-range-input>
       <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
       <mat-date-range-picker #picker></mat-date-range-picker>
@@ -37,5 +41,7 @@
     </div>
   </div>
 
-  <mat-checkbox [formControl]="onlyHomeGames">Enkel thuiswedstrijden</mat-checkbox>
+  <mat-checkbox [checked]="filters().onlyHomeGames" (change)="setOnlyHomeGames($event.checked)">
+    Enkel thuiswedstrijden
+  </mat-checkbox>
 </div>

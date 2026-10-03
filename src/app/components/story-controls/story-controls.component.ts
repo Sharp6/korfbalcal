@@ -1,19 +1,19 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { BackgroundSettings, StorySettings } from '../../models/story-settings.model';
 
 @Component({
   selector: 'app-story-controls',
   standalone: true,
-  imports: [CommonModule, MatButtonModule],
+  imports: [MatButtonModule],
   templateUrl: './story-controls.component.html',
-  styleUrl: './story-controls.component.css'
+  styleUrl: './story-controls.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class StoryControlsComponent {
-  @Input({ required: true }) settings!: StorySettings;
-  @Input() presets: { label: string; values: BackgroundSettings }[] = [];
-  @Output() settingsChange = new EventEmitter<StorySettings>();
+  readonly settings = input.required<StorySettings>();
+  readonly presets = input<{ label: string; values: BackgroundSettings }[]>([]);
+  readonly settingsChange = output<StorySettings>();
 
   onBackgroundSelected(event: Event) {
     const input = event.target as HTMLInputElement;
@@ -30,7 +30,7 @@ export class StoryControlsComponent {
   }
 
   applyPreset(preset: { values: BackgroundSettings }) {
-    const current = this.settings.backgroundSettings;
+    const current = this.settings().backgroundSettings;
     this.updateSettings({
       backgroundSettings: {
         ...preset.values,
@@ -44,7 +44,7 @@ export class StoryControlsComponent {
   updateBackgroundSetting<K extends keyof BackgroundSettings>(key: K, value: BackgroundSettings[K]) {
     this.updateSettings({
       backgroundSettings: {
-        ...this.settings.backgroundSettings,
+        ...this.settings().backgroundSettings,
         [key]: value
       }
     });
@@ -52,7 +52,7 @@ export class StoryControlsComponent {
 
   updateSettings(partial: Partial<StorySettings>) {
     this.settingsChange.emit({
-      ...this.settings,
+      ...this.settings(),
       ...partial
     });
   }

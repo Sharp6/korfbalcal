@@ -1,22 +1,18 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, Signal } from '@angular/core';
 import { GamesService } from '../../services/games.service';
-import { BehaviorSubject, combineLatest, map, Observable, shareReplay } from 'rxjs';
-import { CommonModule } from '@angular/common';
 import { StoryPreviewComponent, StoryDayGroup } from '../story-preview/story-preview.component';
 import { CalFiltersComponent } from '../cal-filters/cal-filters.component';
 import { CalTableComponent } from '../cal-table/cal-table.component';
 import { StoryControlsComponent } from '../story-controls/story-controls.component';
 import { StoryExportButtonComponent } from '../story-export-button/story-export-button.component';
 import { CalFilters } from '../../models/cal-filters.model';
-import { Game, TeamOption } from '../../models/game.model';
-import { GameSourceError } from '../../services/sources/game-source';
+import { Game } from '../../models/game.model';
 import { BackgroundSettings, StorySettings } from '../../models/story-settings.model';
 
 @Component({
   selector: 'app-cal',
   standalone: true,
   imports: [
-    CommonModule,
     CalFiltersComponent,
     CalTableComponent,
     StoryPreviewComponent,
@@ -24,58 +20,55 @@ import { BackgroundSettings, StorySettings } from '../../models/story-settings.m
     StoryExportButtonComponent
   ],
   templateUrl: './cal.component.html',
-  styleUrl: './cal.component.css'
+  styleUrl: './cal.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CalComponent {
   private readonly gamesService = inject(GamesService);
 
-  currentStep = 1;
+  readonly currentStep = signal(1);
   readonly steps = [
     { id: 1, label: 'Wedstrijden kiezen' },
     { id: 2, label: 'Achtergrond' },
     { id: 3, label: 'Downloaden' }
-  ];
-  readonly displayedColumns: string[] = ['selected', 'title', 'team', 'isHomeGame', 'date', 'time'];
+  ] as const;
+  readonly displayedColumns = ['selected', 'title', 'team', 'isHomeGame', 'date', 'time'];
 
-  filters: CalFilters = {
+  /**
+   * Bron-state. Alles hieronder is afgeleid met `computed`, dus er is niets meer
+   * dat handmatig bijgewerkt of opnieuw toegekend moet worden.
+   */
+  readonly filters = signal<CalFilters>({
     deselectedTeams: [],
     onlyHomeGames: false,
     startDate: this.gamesService.defaultStartDate,
     endDate: this.gamesService.defaultEndDate
-  };
-
-  /**
-   * Bron-state. Alles hieronder is afgeleid via `combineLatest`, zodat er geen
-   * observables meer worden herschreven bij elke wijziging.
-   */
-  private readonly filters$ = new BehaviorSubject<CalFilters>(this.filters);
-  private readonly deselectedGameIds$ = new BehaviorSubject<ReadonlySet<string>>(new Set());
+  });
+  readonly deselectedGameIds = signal<ReadonlySet<string>>(new Set());
 
   /** De ploegen komen uit de data, niet uit een hardgecodeerde lijst. */
-  readonly teams$: Observable<TeamOption[]> = this.gamesService.teams$;
+  readonly teams = this.gamesService.teams;
 
   /** Bronnen die niets opleverden; getoond zodat stil ontbreken opvalt. */
-  readonly sourceErrors$: Observable<GameSourceError[]> = this.gamesService.sourceErrors$;
+  readonly sourceErrors = this.gamesService.sourceErrors;
 
-  readonly filteredGames$: Observable<Game[]> = combineLatest([
-    this.gamesService.games$,
-    this.filters$
-  ]).pipe(
-    map(([games, filters]) => this.applyFilters(games, filters)),
-    shareReplay({ bufferSize: 1, refCount: true })
-  );
+  readonly isLoading = this.gamesService.isLoading;
 
-  readonly storyGroups$: Observable<StoryDayGroup[]> = combineLatest([
-    this.filteredGames$,
-    this.deselectedGameIds$
-  ]).pipe(
-    map(([games, deselected]) => this.groupGamesByDate(games.filter(game => !deselected.has(game.id))))
-  );
+  readonly filteredGames: Signal<Game[]> = computed(() => {
+    const filters = this.filters();
+    const hidden = new Set(filters.deselectedTeams);
+    return this.gamesService.games().filter(game =>
+      !hidden.has(game.teamId) &&
+      (!filters.onlyHomeGames || game.isHomeGame)
+    );
+  });
 
-  /** Alleen nodig om de checkbox-status in de tabel te tekenen. */
-  deselectedGameIds: ReadonlySet<string> = new Set();
+  readonly storyGroups: Signal<StoryDayGroup[]> = computed(() => {
+    const deselected = this.deselectedGameIds();
+    return groupGamesByDate(this.filteredGames().filter(game => !deselected.has(game.id)));
+  });
 
-  storySettings: StorySettings = {
+  readonly storySettings = signal<StorySettings>({
     backgroundUrl: null,
     backgroundEnabled: true,
     backgroundSettings: {
@@ -95,7 +88,7 @@ export class CalComponent {
     logoMarginBottom: 0,
     titleText: '',
     logoPosition: 'center'
-  };
+  });
 
   readonly presets: { label: string; values: BackgroundSettings }[] = [
     {
@@ -113,73 +106,58 @@ export class CalComponent {
   ];
 
   onFiltersChange(filters: CalFilters) {
-    this.filters = filters;
+    this.filters.set(filters);
     this.gamesService.setDateRange(filters.startDate, filters.endDate);
-    this.filters$.next(filters);
   }
 
   onGameSelectionChange(event: { game: Game; selected: boolean }) {
-    // Nieuwe Set i.p.v. muteren: de referentie moet veranderen, anders ziet een
-    // kindcomponent de wijziging niet (en met OnPush later al helemaal niet).
-    const next = new Set(this.deselectedGameIds);
-    if (event.selected) {
-      next.delete(event.game.id);
-    } else {
-      next.add(event.game.id);
-    }
-    this.deselectedGameIds = next;
-    this.deselectedGameIds$.next(next);
-  }
-
-  onStorySettingsChange(settings: StorySettings) {
-    this.storySettings = settings;
+    this.deselectedGameIds.update(current => {
+      // Nieuwe Set i.p.v. muteren: een signal vergelijkt op referentie.
+      const next = new Set(current);
+      if (event.selected) {
+        next.delete(event.game.id);
+      } else {
+        next.add(event.game.id);
+      }
+      return next;
+    });
   }
 
   goToStep(stepId: number) {
-    this.currentStep = stepId;
+    this.currentStep.set(stepId);
   }
 
   nextStep() {
-    this.currentStep = Math.min(this.currentStep + 1, this.steps.length);
+    this.currentStep.update(step => Math.min(step + 1, this.steps.length));
   }
 
   previousStep() {
-    this.currentStep = Math.max(this.currentStep - 1, 1);
+    this.currentStep.update(step => Math.max(step - 1, 1));
   }
+}
 
-  private applyFilters(games: readonly Game[], filters: CalFilters): Game[] {
-    const hidden = new Set(filters.deselectedTeams);
-    return games.filter(game =>
-      !hidden.has(game.teamId) &&
-      (!filters.onlyHomeGames || game.isHomeGame)
-    );
-  }
+function groupGamesByDate(games: readonly Game[]): StoryDayGroup[] {
+  const grouped = new Map<string, { date: Date; games: Game[] }>();
 
-  private groupGamesByDate(games: readonly Game[]): StoryDayGroup[] {
-    const grouped = new Map<string, StoryDayGroup>();
+  for (const game of games) {
+    const date = new Date(game.start.getFullYear(), game.start.getMonth(), game.start.getDate());
+    // Lokale datumsleutel; `toISOString()` zou hier naar UTC verschuiven en in
+    // de zomertijd op de vorige dag uitkomen.
+    const key = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
 
-    for (const game of games) {
-      const date = new Date(game.start.getFullYear(), game.start.getMonth(), game.start.getDate());
-      // Lokale datumsleutel; `toISOString()` zou hier naar UTC verschuiven en in
-      // de zomertijd op de vorige dag uitkomen.
-      const key = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
-
-      const existing = grouped.get(key);
-      if (existing) {
-        existing.games.push(game);
-      } else {
-        grouped.set(key, { date, games: [game] });
-      }
+    const existing = grouped.get(key);
+    if (existing) {
+      existing.games.push(game);
+    } else {
+      grouped.set(key, { date, games: [game] });
     }
-
-    return [...grouped.values()]
-      .sort((a, b) => a.date.getTime() - b.date.getTime())
-      .map(group => ({
-        ...group,
-        // Binnen een dag op aanvangstijd; dat gebeurde eerder niet.
-        games: [...group.games].sort(
-          (a, b) => new Date(a.start).getTime() - new Date(b.start).getTime()
-        )
-      }));
   }
+
+  return [...grouped.values()]
+    .sort((a, b) => a.date.getTime() - b.date.getTime())
+    .map(group => ({
+      date: group.date,
+      // Binnen een dag op aanvangstijd; dat gebeurde eerder niet.
+      games: [...group.games].sort((a, b) => a.start.getTime() - b.start.getTime())
+    }));
 }
