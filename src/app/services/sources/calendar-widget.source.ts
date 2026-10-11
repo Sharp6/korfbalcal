@@ -4,7 +4,7 @@ import { map, Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { CLUB_CONFIG } from '../../models/club-config';
 import { CalendarEventDto, Game } from '../../models/game.model';
-import { mapEventsToGames } from '../game-mapping';
+import { mapEventsToGames } from './calendar-parsing';
 import { DateRange, GameSource } from './game-source';
 
 /**

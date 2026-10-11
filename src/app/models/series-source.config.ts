@@ -42,15 +42,6 @@ export interface SeriesSourceConfig {
   /** Uit = de bron doet geen enkele aanvraag. */
   readonly enabled: boolean;
 
-  /**
-   * Maand waarin een nieuw seizoen begint. De reeks-pagina toont datums zonder
-   * jaartal ('26/09'), dus het jaar wordt hieruit afgeleid.
-   */
-  readonly seasonBoundaryMonth: number;
-
-  /** `null` = afleiden uit de datum van vandaag. */
-  readonly seasonStartYear: number | null;
-
   /** De reeks-pagina geeft geen eindtijd; hiermee wordt er een geschat. */
   readonly defaultDurationMinutes: number;
 
@@ -66,8 +57,6 @@ export const SERIES_SOURCE_CONFIG = new InjectionToken<SeriesSourceConfig>('SERI
  */
 export const EDEGEM_SERIES_CONFIG: SeriesSourceConfig = {
   enabled: true,
-  seasonBoundaryMonth: 8,
-  seasonStartYear: null,
   defaultDurationMinutes: 90,
   series: [
     {

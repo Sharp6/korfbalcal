@@ -1,8 +1,8 @@
 <div class="story-preview" [class.fill-pills]="fillPills()" [class.has-bg]="backgroundUrl()">
-  <div class="story-canvas">
+  <div class="story-canvas" #canvas [style]="canvasStyle()">
     <div class="story-bg" [style]="backgroundStyle()"></div>
     <div class="story-overlay" [style]="overlayStyle()"></div>
-    <div class="story-content">
+    <div class="story-content" #content>
       @if (showLogo() || title()) {
       <div class="story-logo-row" [class]="'logo-' + logoPosition()" [style]="logoStyle()">
         @if (showLogo() && logoUrl()) {
@@ -38,5 +38,11 @@
       }
     </div>
   </div>
-  <div class="story-meta">Export preview (1080 breed)</div>
+  @if (isClipped()) {
+  <p class="story-clipped" role="status">
+    Niet alle {{ totalGames() }} wedstrijden passen op één afbeelding. Beperk de periode
+    of vink ploegen uit — wat hier wegvalt, staat ook niet in de export.
+  </p>
+  }
+  <div class="story-meta">Export: 1080 × 1920</div>
 </div>

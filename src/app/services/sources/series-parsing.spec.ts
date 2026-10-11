@@ -2,8 +2,6 @@ import { SeriesConfig } from '../../models/series-source.config';
 import {
   parseSeriesFragment,
   parseSeriesGames,
-  resolveYear,
-  seasonStartYearFor,
   toGame,
   toStartDate
 } from './series-parsing';
@@ -74,21 +72,6 @@ describe('parseSeriesFragment', () => {
   });
 });
 
-describe('seizoensjaar', () => {
-  it('rekent september tot het seizoen dat dit jaar begon', () => {
-    expect(seasonStartYearFor(new Date(2026, 8, 15), 8)).toBe(2026);
-  });
-
-  it('rekent maart tot het seizoen dat vorig jaar begon', () => {
-    expect(seasonStartYearFor(new Date(2027, 2, 14), 8)).toBe(2026);
-  });
-
-  it('geeft najaarsmaanden het startjaar en voorjaarsmaanden het jaar erna', () => {
-    expect(resolveYear(9, 2026, 8)).toBe(2026);
-    expect(resolveYear(3, 2026, 8)).toBe(2027);
-  });
-});
-
 describe('toStartDate', () => {
   it('maakt een datum in clubtijd', () => {
     const date = toStartDate('27/09', '15:30', 2026, 8)!;
@@ -126,6 +109,7 @@ describe('toGame', () => {
     expect(game.isHomeGame).toBe(true);
     expect(game.teamId).toBe('EDEGEM A');
     expect(game.teamLabel).toBe('Edegem A');
+    expect(game.teamKind).toBe('extern');
   });
 
   it('herkent een uitwedstrijd', () => {

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { StoryExportService } from '../../services/story-export.service';
+import { STORY_HEIGHT, STORY_WIDTH, StoryExportService } from '../../services/story-export.service';
 
 @Component({
   selector: 'app-story-export-button',
@@ -16,7 +16,8 @@ export class StoryExportButtonComponent {
   readonly target = input<HTMLElement | null>(null);
   readonly selector = input('.story-canvas');
   readonly filename = input('story-export.png');
-  readonly width = input(1080);
+  readonly width = input(STORY_WIDTH);
+  readonly height = input(STORY_HEIGHT);
   readonly disabled = input(false);
 
   readonly exporting = signal(false);
@@ -34,10 +35,15 @@ export class StoryExportButtonComponent {
         target: this.target(),
         selector: this.selector(),
         filename: this.filename(),
-        width: this.width()
+        width: this.width(),
+        height: this.height()
       });
     } catch (error) {
-      this.errorMessage.set('Export mislukt. Probeer opnieuw.');
+      this.errorMessage.set(
+        error instanceof Error && error.message
+          ? `Export mislukt: ${error.message}`
+          : 'Export mislukt. Probeer opnieuw.'
+      );
       console.error(error);
     } finally {
       this.exporting.set(false);

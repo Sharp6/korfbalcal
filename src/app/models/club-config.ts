@@ -17,6 +17,14 @@ export interface ClubConfig {
 
   /** Twizzit-widget waaruit de kalender komt. */
   readonly widgetSettingsId: string;
+
+  /**
+   * Clublogo voor de story. Bewust een relatief pad naar een eigen asset, niet
+   * een URL elders: de export tekent de preview op een canvas, en een afbeelding
+   * van een andere origin zonder passende CORS-header maakt dat canvas onbruikbaar
+   * ("tainted"). Relatief, zodat `<base href>` blijft werken op GitHub Pages.
+   */
+  readonly logoUrl: string;
 }
 
 export const CLUB_CONFIG = new InjectionToken<ClubConfig>('CLUB_CONFIG');
@@ -24,5 +32,6 @@ export const CLUB_CONFIG = new InjectionToken<ClubConfig>('CLUB_CONFIG');
 export const VOORWAARTS_CONFIG: ClubConfig = {
   titleAliases: ['VOORWAARTS', 'VOORW', 'VW'],
   displayName: 'VW',
-  widgetSettingsId: '40233'
+  widgetSettingsId: '40233',
+  logoUrl: 'voorwaarts.png'
 };

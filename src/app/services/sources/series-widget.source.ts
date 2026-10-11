@@ -12,7 +12,8 @@ interface SeriesResult {
   readonly seriesLabel: string;
   readonly games: Game[];
 }
-import { parseSeriesGames, seasonStartYearFor } from './series-parsing';
+import { SEASON_BOUNDARY_MONTH, seasonStartYearFor } from '../season';
+import { parseSeriesGames } from './series-parsing';
 
 /**
  * Wedstrijden uit de competitiereeksen van de bond (Twizzit rankingwidget, HTML).
@@ -42,8 +43,8 @@ export class SeriesWidgetSource implements GameSource {
       return of([]);
     }
 
-    const seasonStartYear = this.config.seasonStartYear
-      ?? seasonStartYearFor(new Date(), this.config.seasonBoundaryMonth);
+    // Hetzelfde seizoensbegrip als de standaardperiode in GamesService.
+    const seasonStartYear = seasonStartYearFor(new Date());
 
     const perSeries = this.config.series.map(series =>
       this.fetchSeries(series, seasonStartYear)
@@ -85,7 +86,7 @@ export class SeriesWidgetSource implements GameSource {
         seriesLabel: series.seriesLabel,
         games: parseSeriesGames(html, series, {
           seasonStartYear,
-          boundaryMonth: this.config.seasonBoundaryMonth,
+          boundaryMonth: SEASON_BOUNDARY_MONTH,
           durationMinutes: this.config.defaultDurationMinutes
         })
       } as SeriesResult)),

@@ -1,11 +1,13 @@
-import { ClubConfig } from '../models/club-config';
-import { CalendarEventDto, Game, OTHER_TEAM_ID, TeamOption } from '../models/game.model';
+import { ClubConfig } from '../../models/club-config';
+import { CalendarEventDto, Game, OTHER_TEAM_ID, TeamKind } from '../../models/game.model';
 
 /**
- * Pure functies die een Twizzit-kalenderevent omzetten naar een `Game`, en de
- * ploegenlijst uit die wedstrijden afleiden. Geen Angular, geen state, geen
- * mutatie van de invoer -- zodat dit testbaar is en veilig meerdere keren mag
- * draaien (een RxJS-operator kan per abonnee opnieuw uitgevoerd worden).
+ * Pure functies die een Twizzit-kalenderevent omzetten naar een `Game`.
+ * Hoort bij `calendar-widget.source.ts`, net zoals `series-parsing.ts` bij
+ * `series-widget.source.ts` hoort.
+ *
+ * Geen Angular, geen state, geen mutatie van de invoer -- zodat dit testbaar is
+ * en veilig meerdere keren mag draaien.
  */
 
 /** Twizzit gebruikt eventType 3 voor wedstrijden; 1 en 2 zijn o.a. trainingen. */
@@ -95,14 +97,19 @@ export function findOurSideIndex(sides: readonly string[], aliasPattern: RegExp)
  * krijg je drie checkboxen voor één leeftijdsgroep. Wil je per ploeg filteren,
  * dan is dit de enige functie die moet veranderen.
  */
-export function deriveTeamId(ourSide: string, aliasPattern: RegExp): string | null {
+export interface DerivedTeam {
+  readonly id: string;
+  readonly kind: TeamKind;
+}
+
+export function deriveTeam(ourSide: string, aliasPattern: RegExp): DerivedTeam | null {
   const age = AGE_PATTERN.exec(ourSide);
   if (age) {
-    return `U${Number(age[1])}`;
+    return { id: `U${Number(age[1])}`, kind: 'jeugd' };
   }
   const withoutClub = stripAll(ourSide, aliasPattern, '').trim();
   const kern = KERN_PATTERN.exec(withoutClub);
-  return kern ? kern[1].toUpperCase() : null;
+  return kern ? { id: kern[1].toUpperCase(), kind: 'kern' } : null;
 }
 
 /** Kort de clubnaam in: 'VOORWAARTS U17 A - RIJKO U17 B' -> 'VW U17 A - RIJKO U17 B'. */
@@ -132,12 +139,12 @@ function globalVariantOf(pattern: RegExp): RegExp {
   return global;
 }
 
-export function teamLabelFor(teamId: string, displayName: string): string {
-  if (teamId === OTHER_TEAM_ID) {
+export function teamLabelFor(team: DerivedTeam | null, displayName: string): string {
+  if (!team) {
     return 'Overig';
   }
   // Jeugd spreekt voor zich ('U13'); de kern niet, die krijgt de clubnaam ervoor.
-  return /^U\d+$/.test(teamId) ? teamId : `${displayName} ${teamId}`;
+  return team.kind === 'jeugd' ? team.id : `${displayName} ${team.id}`;
 }
 
 /** `null` als het event geen bruikbare wedstrijd is (verkeerd type of kapotte datum). */
@@ -159,8 +166,7 @@ function mapWithPattern(event: CalendarEventDto, config: ClubConfig, aliasPatter
   const rawTitle = event.title ?? '';
   const sides = splitSides(rawTitle);
   const ourSideIndex = findOurSideIndex(sides, aliasPattern);
-  const derivedTeamId = ourSideIndex === -1 ? null : deriveTeamId(sides[ourSideIndex], aliasPattern);
-  const teamId = derivedTeamId ?? OTHER_TEAM_ID;
+  const team = ourSideIndex === -1 ? null : deriveTeam(sides[ourSideIndex], aliasPattern);
 
   return {
     id: String(event.eventId ?? event.id),
@@ -168,11 +174,12 @@ function mapWithPattern(event: CalendarEventDto, config: ClubConfig, aliasPatter
     rawTitle,
     start,
     end,
-    teamId,
-    teamLabel: teamLabelFor(teamId, config.displayName),
+    teamId: team?.id ?? OTHER_TEAM_ID,
+    teamLabel: teamLabelFor(team, config.displayName),
+    teamKind: team?.kind ?? 'onbekend',
     // Thuis = onze ploeg staat links. Betrouwbaarder dan kijken of de titel met
     // de clubnaam begint: dat markeerde 'U13 - Vobako U13A' onterecht als uit.
-    isHomeGame: derivedTeamId !== null && ourSideIndex === 0
+    isHomeGame: team !== null && ourSideIndex === 0
   };
 }
 
@@ -185,40 +192,4 @@ export function mapEventsToGames(events: readonly CalendarEventDto[], config: Cl
     .map(event => (event?.eventType === MATCH_EVENT_TYPE ? mapWithPattern(event, config, aliasPattern) : null))
     .filter((game): game is Game => game !== null)
     .sort((a, b) => a.start.getTime() - b.start.getTime());
-}
-
-/**
- * De ploegenlijst voor de filters, afgeleid uit de wedstrijden zelf. Een nieuwe
- * ploeg (een C-kern, een U21) verschijnt dus automatisch, zonder codewijziging.
- * Sortering: kern alfabetisch, dan jeugd op leeftijd, Overig altijd laatst.
- */
-export function deriveTeamOptions(games: readonly Game[]): TeamOption[] {
-  const counts = new Map<string, { label: string; count: number }>();
-  for (const game of games) {
-    const existing = counts.get(game.teamId);
-    if (existing) {
-      existing.count++;
-    } else {
-      counts.set(game.teamId, { label: game.teamLabel, count: 1 });
-    }
-  }
-
-  return [...counts.entries()]
-    .map(([id, { label, count }]) => ({ id, label, count }))
-    .sort((a, b) => teamSortKey(a.id) - teamSortKey(b.id) || a.label.localeCompare(b.label, 'nl'));
-}
-
-/**
- * Volgorde in de filterlijst: eerst de kern (een losse letter of cijfer), dan
- * de jeugd op leeftijd, dan ploegen uit een extra bron, en Overig altijd laatst.
- */
-function teamSortKey(teamId: string): number {
-  if (teamId === OTHER_TEAM_ID) {
-    return 3000;
-  }
-  if (/^[A-Z0-9]$/.test(teamId)) {
-    return 0;
-  }
-  const age = /^U(\d+)$/.exec(teamId);
-  return age ? 1000 + Number(age[1]) : 2000;
 }

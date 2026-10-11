@@ -1,14 +1,13 @@
-import { VOORWAARTS_CONFIG } from '../models/club-config';
-import { CalendarEventDto, OTHER_TEAM_ID } from '../models/game.model';
+import { VOORWAARTS_CONFIG } from '../../models/club-config';
+import { CalendarEventDto, OTHER_TEAM_ID } from '../../models/game.model';
 import {
   buildAliasPattern,
-  deriveTeamOptions,
   mapEventToGame,
   mapEventsToGames,
   normalizeTitle,
   parseLocalDateTime,
   splitSides
-} from './game-mapping';
+} from './calendar-parsing';
 
 const config = VOORWAARTS_CONFIG;
 const pattern = buildAliasPattern(config.titleAliases);
@@ -90,6 +89,7 @@ describe('mapEventToGame — ploeg afleiden', () => {
     const game = mapEventToGame(event('VOORWAARTS A - KWIK A'), config)!;
     expect(game.teamId).toBe('A');
     expect(game.teamLabel).toBe('VW A');
+    expect(game.teamKind).toBe('kern');
     expect(game.isHomeGame).toBe(true);
   });
 
@@ -100,7 +100,9 @@ describe('mapEventToGame — ploeg afleiden', () => {
   });
 
   it('vat jeugd samen op leeftijdsniveau, los van A/B of kleur', () => {
-    expect(mapEventToGame(event('VOORWAARTS U17 A - RIJKO U17 B'), config)!.teamId).toBe('U17');
+    const u17 = mapEventToGame(event('VOORWAARTS U17 A - RIJKO U17 B'), config)!;
+    expect(u17.teamId).toBe('U17');
+    expect(u17.teamKind).toBe('jeugd');
     expect(mapEventToGame(event('FLORIANT U17 B - VOORWAARTS U17 B'), config)!.teamId).toBe('U17');
     expect(mapEventToGame(event('VOORWAARTS GROEN U11 - CATBA U11 A'), config)!.teamId).toBe('U11');
     expect(mapEventToGame(event('VOORWAARTS WIT U11 - VOSKO U11 A'), config)!.teamId).toBe('U11');
@@ -127,6 +129,7 @@ describe('mapEventToGame — ploeg afleiden', () => {
     const game = mapEventToGame(event('Putse - KVW'), config)!;
     expect(game.teamId).toBe(OTHER_TEAM_ID);
     expect(game.teamLabel).toBe('Overig');
+    expect(game.teamKind).toBe('onbekend');
     expect(game.isHomeGame).toBe(false);
   });
 
@@ -171,51 +174,5 @@ describe('mapEventsToGames', () => {
   it('overleeft een lege of onverwachte respons', () => {
     expect(mapEventsToGames([], config)).toEqual([]);
     expect(mapEventsToGames(null as unknown as CalendarEventDto[], config)).toEqual([]);
-  });
-});
-
-describe('deriveTeamOptions', () => {
-  const games = mapEventsToGames([
-    event('VOORWAARTS U13 A - VERDE U13 A', { eventId: 1 }),
-    event('Sikopi U13 - U13', { eventId: 2 }),
-    event('VOORWAARTS A - KWIK A', { eventId: 3 }),
-    event('Putse - KVW', { eventId: 4 }),
-    event('Minerva/Scaldis - U19', { eventId: 5 })
-  ], config);
-
-  it('leidt de ploegen uit de wedstrijden af', () => {
-    expect(deriveTeamOptions(games).map(t => t.id)).toEqual(['A', 'U13', 'U19', OTHER_TEAM_ID]);
-  });
-
-  it('zet de kern eerst, dan jeugd op leeftijd, Overig laatst', () => {
-    expect(deriveTeamOptions(games).map(t => t.label))
-      .toEqual(['VW A', 'U13', 'U19', 'Overig']);
-  });
-
-  it('telt de wedstrijden per ploeg', () => {
-    const u13 = deriveTeamOptions(games).find(t => t.id === 'U13')!;
-    expect(u13.count).toBe(2);
-  });
-});
-
-describe('deriveTeamOptions — ploegen uit een extra bron', () => {
-  it('zet ze na de eigen jeugd maar voor Overig', () => {
-    const games = [
-      { teamId: 'A', teamLabel: 'VW A' },
-      { teamId: 'U13', teamLabel: 'U13' },
-      { teamId: 'EDEGEM A', teamLabel: 'Edegem A' },
-      { teamId: OTHER_TEAM_ID, teamLabel: 'Overig' }
-    ].map((partial, index) => ({
-      ...partial,
-      id: String(index),
-      title: 't',
-      rawTitle: 't',
-      start: new Date(2026, 8, 5),
-      end: new Date(2026, 8, 5),
-      isHomeGame: true
-    }));
-
-    expect(deriveTeamOptions(games).map(t => t.label))
-      .toEqual(['VW A', 'U13', 'Edegem A', 'Overig']);
   });
 });

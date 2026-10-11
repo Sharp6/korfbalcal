@@ -1,0 +1,8 @@
+.git
+.angular
+.vscode
+.claude
+node_modules
+dist
+*.md
+docker-compose.yml

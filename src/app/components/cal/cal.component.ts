@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, Signal } from '@angular/core';
 import { GamesService } from '../../services/games.service';
+import { CLUB_CONFIG } from '../../models/club-config';
 import { StoryPreviewComponent, StoryDayGroup } from '../story-preview/story-preview.component';
 import { CalFiltersComponent } from '../cal-filters/cal-filters.component';
 import { CalTableComponent } from '../cal-table/cal-table.component';
@@ -25,6 +26,7 @@ import { BackgroundSettings, StorySettings } from '../../models/story-settings.m
 })
 export class CalComponent {
   private readonly gamesService = inject(GamesService);
+  private readonly club = inject(CLUB_CONFIG);
 
   readonly currentStep = signal(1);
   readonly steps = [
@@ -83,7 +85,7 @@ export class CalComponent {
     },
     fillPills: false,
     showLogo: true,
-    logoUrl: 'https://korfbalcal.vitalcloud.workers.dev/asset/logo.png',
+    logoUrl: this.club.logoUrl,
     logoMarginTop: 0,
     logoMarginBottom: 0,
     titleText: '',

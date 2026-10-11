@@ -1,5 +1,6 @@
 import { Game } from '../../models/game.model';
 import { SeriesConfig } from '../../models/series-source.config';
+import { resolveYearInSeason } from '../season';
 
 /**
  * De reeks-pagina van de rankingwidget uitlezen.
@@ -46,18 +47,6 @@ export function parseSeriesFragment(html: string): RawSeriesGame[] {
   }));
 }
 
-/**
- * Het seizoen waarin een datum valt. De reeks-pagina toont geen jaartal, dus
- * september hoort bij het startjaar en maart bij het jaar erna.
- */
-export function seasonStartYearFor(today: Date, boundaryMonth: number): number {
-  return today.getMonth() + 1 >= boundaryMonth ? today.getFullYear() : today.getFullYear() - 1;
-}
-
-export function resolveYear(month: number, seasonStartYear: number, boundaryMonth: number): number {
-  return month >= boundaryMonth ? seasonStartYear : seasonStartYear + 1;
-}
-
 /** `null` als dag/maand of uur/minuut niet te lezen zijn. */
 export function toStartDate(
   dayMonth: string | null,
@@ -82,7 +71,7 @@ export function toStartDate(
     return null;
   }
 
-  const year = resolveYear(month, seasonStartYear, boundaryMonth);
+  const year = resolveYearInSeason(month, seasonStartYear, boundaryMonth);
   const result = new Date(year, month - 1, day, hours, minutes);
   // Vangt 31/02 op: JS rolt dat stil door naar maart.
   if (result.getDate() !== day || result.getMonth() !== month - 1) {
@@ -132,6 +121,8 @@ export function toGame(
     end: new Date(start.getTime() + options.durationMinutes * 60_000),
     teamId: series.teamId,
     teamLabel: series.teamLabel,
+    // Een ploeg uit een extra bron; hoort in de filterlijst na de eigen ploegen.
+    teamKind: 'extern',
     isHomeGame: ourSideIndex === 0
   };
 }

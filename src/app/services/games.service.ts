@@ -2,7 +2,8 @@ import { computed, inject, Injectable, InjectionToken, signal, Signal } from '@a
 import { rxResource } from '@angular/core/rxjs-interop';
 import { catchError, combineLatest, map, Observable, of } from 'rxjs';
 import { Game, TeamOption } from '../models/game.model';
-import { deriveTeamOptions } from './game-mapping';
+import { seasonFor } from './season';
+import { deriveTeamOptions } from './team-options';
 import { DateRange, GameSource, GameSourceError } from './sources/game-source';
 
 /**
@@ -22,8 +23,18 @@ interface SourceResult {
 export class GamesService {
   private readonly sources = inject(GAME_SOURCES);
 
+  /**
+   * Standaard het lopende seizoen, van vandaag tot het einde ervan.
+   *
+   * Stond hier eerder als 31 december van het kalenderjaar -- waardoor de
+   * voorjaarshelft van het seizoen stil buiten beeld viel.
+   */
+  private readonly season = seasonFor(new Date());
   readonly defaultStartDate = new Date();
-  readonly defaultEndDate = new Date(new Date().getFullYear(), 11, 31, 23, 59);
+  readonly defaultEndDate = this.season.end;
+
+  /** Bv. '2026-2027'. */
+  readonly seasonLabel = this.season.label;
 
   /**
    * De gevraagde periode. De eigen `equal` doet wat `distinctUntilChanged`
