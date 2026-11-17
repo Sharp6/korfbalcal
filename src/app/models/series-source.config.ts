@@ -51,9 +51,17 @@ export interface SeriesSourceConfig {
 export const SERIES_SOURCE_CONFIG = new InjectionToken<SeriesSourceConfig>('SERIES_SOURCE_CONFIG');
 
 /**
- * Geldig voor seizoen 2026-2027, nagekeken op 2026-10-02.
- * De reeks-id's wijzigen elk seizoen; ze zijn te vinden via de rankingwidget
- * van korfbal.be (app.twizzit.com/v2/ranking/widget?o=1126&lg=2&wsid=270265).
+ * Geldig voor seizoen 2026-2027, veld nagekeken op 2026-10-02, zaal op 2026-11-17.
+ * De reeks-id's wijzigen elk seizoen; ze zijn te vinden via de rankingwidgets
+ * van korfbal.be. Veld en zaal zitten in een ANDERE widget, en zoeken in de
+ * ene toont de reeksen van de andere niet:
+ *   veld: app.twizzit.com/v2/ranking/widget?o=1126&lg=2&wsid=270265
+ *   zaal: app.twizzit.com/v2/ranking/widget?o=1126&lg=2&wsid=44635
+ *
+ * Het veldseizoen loopt in het najaar en voorjaar, de zaal ertussen; beide
+ * staan er altijd in, zodat het hele seizoen gedekt is. In de veldreeksen heet
+ * de ploeg 'EDEGEM/VOORWAARTS A', in de zaalreeksen 'EDEGEM A'; de marker
+ * 'EDEGEM' vangt beide.
  */
 export const EDEGEM_SERIES_CONFIG: SeriesSourceConfig = {
   enabled: true,
@@ -90,6 +98,30 @@ export const EDEGEM_SERIES_CONFIG: SeriesSourceConfig = {
       teamId: 'EDEGEM A',
       teamLabel: 'Edegem A',
       displayName: 'Edegem A'
+    },
+    {
+      seriesId: '213675',
+      seriesLabel: 'Hoofdklasse 1A zaal',
+      ourTeamMarker: 'EDEGEM',
+      teamId: 'EDEGEM A',
+      teamLabel: 'Edegem A',
+      displayName: 'Edegem A'
+    },
+    {
+      seriesId: '213705',
+      seriesLabel: 'Hoofdklasse 1B zaal',
+      ourTeamMarker: 'EDEGEM',
+      teamId: 'EDEGEM B',
+      teamLabel: 'Edegem B',
+      displayName: 'Edegem B'
+    },
+    {
+      seriesId: '213735',
+      seriesLabel: 'Gewestelijke 1B zaal',
+      ourTeamMarker: 'EDEGEM',
+      teamId: 'EDEGEM 2',
+      teamLabel: 'Edegem 2',
+      displayName: 'Edegem 2'
     }
   ]
 };
