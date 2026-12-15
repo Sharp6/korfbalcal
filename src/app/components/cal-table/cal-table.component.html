@@ -16,35 +16,26 @@
 
   <ng-container matColumnDef="team">
     <th mat-header-cell *matHeaderCellDef> Ploeg </th>
-    <td mat-cell *matCellDef="let game">
-      <span [class.is-other]="game.teamId === otherTeamId"
-            [title]="game.teamId === otherTeamId ? 'Ploeg niet uit de titel af te leiden: ' + game.rawTitle : ''">
-        {{ game.teamLabel }}
-      </span>
-    </td>
+    <td mat-cell *matCellDef="let game"> {{ game.teamLabel }} </td>
   </ng-container>
 
   <ng-container matColumnDef="isHomeGame">
     <th mat-header-cell *matHeaderCellDef> Thuis? </th>
     <td mat-cell *matCellDef="let game">
-      @if (game.teamId === otherTeamId) {
-        <span class="is-other" title="Onbekend: onze ploeg staat niet in de titel">?</span>
-      } @else {
-        <mat-icon [attr.aria-label]="game.isHomeGame ? 'Thuiswedstrijd' : 'Uitwedstrijd'">
-          {{ game.isHomeGame ? 'home' : 'airport_shuttle' }}
-        </mat-icon>
-      }
+      <mat-icon [attr.aria-label]="game.isHomeGame ? 'Thuiswedstrijd' : 'Uitwedstrijd'">
+        {{ game.isHomeGame ? 'home' : 'airport_shuttle' }}
+      </mat-icon>
     </td>
   </ng-container>
 
   <ng-container matColumnDef="date">
     <th mat-header-cell *matHeaderCellDef> Datum </th>
-    <td mat-cell *matCellDef="let game"> {{ game.start | date:'dd/MM' }} </td>
+    <td mat-cell *matCellDef="let game"> {{ game.day | date:'dd/MM' }} </td>
   </ng-container>
 
   <ng-container matColumnDef="time">
     <th mat-header-cell *matHeaderCellDef> Tijd </th>
-    <td mat-cell *matCellDef="let game"> {{ game.start | date:'HH:mm' }} - {{ game.end | date:'HH:mm' }} </td>
+    <td mat-cell *matCellDef="let game"> {{ game.start ? (game.start | date:'HH:mm') : 'n.t.b.' }} </td>
   </ng-container>
 
   <tr mat-header-row *matHeaderRowDef="displayedColumns()"></tr>

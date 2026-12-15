@@ -138,28 +138,19 @@ export class CalComponent {
   }
 }
 
+/** De wedstrijden staan al op volgorde (zie `GamesService.games`); de groepen dus ook. */
 function groupGamesByDate(games: readonly Game[]): StoryDayGroup[] {
-  const grouped = new Map<string, { date: Date; games: Game[] }>();
+  const grouped = new Map<number, StoryDayGroup>();
 
   for (const game of games) {
-    const date = new Date(game.start.getFullYear(), game.start.getMonth(), game.start.getDate());
-    // Lokale datumsleutel; `toISOString()` zou hier naar UTC verschuiven en in
-    // de zomertijd op de vorige dag uitkomen.
-    const key = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
-
+    const key = game.day.getTime();
     const existing = grouped.get(key);
     if (existing) {
       existing.games.push(game);
     } else {
-      grouped.set(key, { date, games: [game] });
+      grouped.set(key, { date: game.day, games: [game] });
     }
   }
 
-  return [...grouped.values()]
-    .sort((a, b) => a.date.getTime() - b.date.getTime())
-    .map(group => ({
-      date: group.date,
-      // Binnen een dag op aanvangstijd; dat gebeurde eerder niet.
-      games: [...group.games].sort((a, b) => a.start.getTime() - b.start.getTime())
-    }));
+  return [...grouped.values()];
 }

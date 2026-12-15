@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { MatTableModule } from '@angular/material/table';
 import { MatIconModule } from '@angular/material/icon';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { Game, OTHER_TEAM_ID } from '../../models/game.model';
+import { Game } from '../../models/game.model';
 
 @Component({
   selector: 'app-cal-table',
@@ -18,8 +18,6 @@ export class CalTableComponent {
   readonly displayedColumns = input<string[]>(['title', 'team', 'isHomeGame', 'date', 'time']);
   readonly deselectedIds = input<ReadonlySet<string>>(new Set<string>());
   readonly selectionChange = output<{ game: Game; selected: boolean }>();
-
-  readonly otherTeamId = OTHER_TEAM_ID;
 
   isSelected(game: Game): boolean {
     return !this.deselectedIds().has(game.id);

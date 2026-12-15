@@ -22,9 +22,9 @@
         </div>
 
         <div class="story-list">
-          @for (game of group.games; track game.title + game.start) {
+          @for (game of group.games; track game.id) {
           <div class="story-row">
-            <div class="story-time">{{ game.start | date:'HH:mm' }}</div>
+            <div class="story-time">{{ game.start ? (game.start | date:'HH:mm') : 'n.t.b.' }}</div>
             <div class="story-match">{{ game.title }}</div>
           </div>
           }

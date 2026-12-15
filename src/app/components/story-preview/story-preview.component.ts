@@ -4,8 +4,10 @@ import {
 import { DatePipe } from '@angular/common';
 
 export interface StoryGame {
+  id: string;
   title: string;
-  start: Date | string;
+  /** `null` zolang de aanvangstijd niet vastligt. */
+  start: Date | null;
 }
 
 export interface StoryDayGroup {

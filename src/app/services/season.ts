@@ -2,10 +2,8 @@
  * Het korfbalseizoen, als één begrip voor de hele app.
  *
  * Nodig omdat een seizoen over de jaargrens loopt. Zonder dit begrip rekende de
- * ene helft van de app met een kalenderjaar (standaardperiode tot 31 december,
- * waardoor de voorjaarshelft stil wegviel) en de andere helft met een seizoen
- * (het jaartal dat de reeks-pagina niet meegeeft). Dat zijn twee verschillende
- * antwoorden op dezelfde vraag.
+ * standaardperiode met een kalenderjaar (tot 31 december), waardoor de
+ * voorjaarshelft stil wegviel.
  *
  * Puur en zonder Angular, dus testbaar.
  */
@@ -38,16 +36,4 @@ export function seasonFor(date: Date, boundaryMonth: number = SEASON_BOUNDARY_MO
     // Laatste moment vóór de grensmaand van het volgende seizoen.
     end: new Date(startYear + 1, boundaryMonth - 1, 0, 23, 59, 59)
   };
-}
-
-/**
- * Het jaartal bij een dag/maand zonder jaar, binnen een bekend seizoen.
- * De reeks-pagina van Twizzit toont '26/09' en '14/03' zonder jaartal.
- */
-export function resolveYearInSeason(
-  month: number,
-  seasonStartYear: number,
-  boundaryMonth: number = SEASON_BOUNDARY_MONTH
-): number {
-  return month >= boundaryMonth ? seasonStartYear : seasonStartYear + 1;
 }

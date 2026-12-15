@@ -9,12 +9,11 @@ import { Game, TeamKind, TeamOption } from '../models/game.model';
  * bron-specifieke mapping staat per bron in `sources/`.
  */
 
-/** Eigen kern eerst, dan eigen jeugd, dan extra bronnen, en Overig altijd laatst. */
+/** Eigen kern eerst, dan eigen jeugd, dan de ploegen van andere clubs. */
 const KIND_ORDER: Record<TeamKind, number> = {
   kern: 0,
   jeugd: 1,
-  extern: 2,
-  onbekend: 3
+  extern: 2
 };
 
 export function deriveTeamOptions(games: readonly Game[]): TeamOption[] {

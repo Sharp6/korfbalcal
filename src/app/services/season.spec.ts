@@ -1,4 +1,4 @@
-import { resolveYearInSeason, seasonFor, seasonStartYearFor, SEASON_BOUNDARY_MONTH } from './season';
+import { seasonFor, seasonStartYearFor } from './season';
 
 describe('seasonStartYearFor', () => {
   it('rekent de najaarshelft tot het seizoen dat dit jaar begon', () => {
@@ -44,17 +44,5 @@ describe('seasonFor', () => {
   it('sluit naadloos aan op het volgende seizoen', () => {
     const volgend = seasonFor(new Date(2027, 8, 1));
     expect(volgend.start.getTime() - season.end.getTime()).toBe(1000);
-  });
-});
-
-describe('resolveYearInSeason', () => {
-  it('geeft najaarsmaanden het startjaar en voorjaarsmaanden het jaar erna', () => {
-    expect(resolveYearInSeason(9, 2026)).toBe(2026);
-    expect(resolveYearInSeason(3, 2026)).toBe(2027);
-  });
-
-  it('gebruikt dezelfde grens als de rest', () => {
-    expect(resolveYearInSeason(SEASON_BOUNDARY_MONTH, 2026)).toBe(2026);
-    expect(resolveYearInSeason(SEASON_BOUNDARY_MONTH - 1, 2026)).toBe(2027);
   });
 });

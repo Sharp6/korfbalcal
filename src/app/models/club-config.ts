@@ -1,28 +1,21 @@
 import { InjectionToken } from '@angular/core';
 
 /**
- * Alles wat clubspecifiek is, op één plek. De ploegenlijst staat hier NIET in:
- * die wordt uit de kalenderdata afgeleid (zie `game-mapping.ts`).
+ * Alles wat clubspecifiek is, op één plek. De ploegen staan hier NIET in: dat
+ * zijn de ploegen die in de registry als "ours" aangevinkt staan.
  */
 export interface ClubConfig {
   /**
-   * Hoe de club in wedstrijdtitels voorkomt. De API is hierin niet consistent
-   * ('VOORWAARTS A', maar ook 'VOORW'), dus meerdere varianten zijn normaal.
-   * Volgorde maakt niet uit: er wordt altijd op de langste eerst gematcht.
+   * Naam van de eigen club in de registry. Haar ploegen komen eerst in de
+   * filters; ploegen van een andere club die we ook volgen komen erna.
    */
-  readonly titleAliases: readonly string[];
-
-  /** Waarnaar de aliassen in de weergegeven titel worden ingekort. */
-  readonly displayName: string;
-
-  /** Twizzit-widget waaruit de kalender komt. */
-  readonly widgetSettingsId: string;
+  readonly organisationName: string;
 
   /**
    * Clublogo voor de story. Bewust een relatief pad naar een eigen asset, niet
    * een URL elders: de export tekent de preview op een canvas, en een afbeelding
    * van een andere origin zonder passende CORS-header maakt dat canvas onbruikbaar
-   * ("tainted"). Relatief, zodat `<base href>` blijft werken op GitHub Pages.
+   * ("tainted").
    */
   readonly logoUrl: string;
 }
@@ -30,8 +23,6 @@ export interface ClubConfig {
 export const CLUB_CONFIG = new InjectionToken<ClubConfig>('CLUB_CONFIG');
 
 export const VOORWAARTS_CONFIG: ClubConfig = {
-  titleAliases: ['VOORWAARTS', 'VOORW', 'VW'],
-  displayName: 'VW',
-  widgetSettingsId: '40233',
+  organisationName: 'Voorwaarts',
   logoUrl: 'voorwaarts.png'
 };

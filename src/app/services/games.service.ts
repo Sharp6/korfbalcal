@@ -1,7 +1,7 @@
 import { computed, inject, Injectable, InjectionToken, signal, Signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { catchError, combineLatest, map, Observable, of } from 'rxjs';
-import { Game, TeamOption } from '../models/game.model';
+import { compareGames, Game, TeamOption } from '../models/game.model';
 import { seasonFor } from './season';
 import { deriveTeamOptions } from './team-options';
 import { DateRange, GameSource, GameSourceError } from './sources/game-source';
@@ -69,7 +69,7 @@ export class GamesService {
   /** Alle wedstrijden, uit alle bronnen, gesorteerd op aanvangstijd. */
   readonly games: Signal<Game[]> = computed(() => {
     const games = dedupeById(this.results.value().flatMap(result => result.games));
-    return [...games].sort((a, b) => a.start.getTime() - b.start.getTime());
+    return games.sort(compareGames);
   });
 
   /** De ploegen die in de huidige periode daadwerkelijk voorkomen. */
@@ -113,7 +113,7 @@ export class GamesService {
   }
 }
 
-/** Het Twizzit-event-id is leidend als een wedstrijd in twee bronnen opduikt. */
+/** Het id is leidend als een wedstrijd in twee bronnen opduikt. */
 function dedupeById(games: readonly Game[]): Game[] {
   const byId = new Map<string, Game>();
   for (const game of games) {

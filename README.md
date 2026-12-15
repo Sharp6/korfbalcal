@@ -1,6 +1,17 @@
 # Korfbalcal
 
-- [ ] Run this locally 
+The games of our teams, filtered per team and period, and an Instagram story image of them.
+
+**Where the games come from:** the [korfbal registry](../korfbal-registry/README.md), and nothing else. The app shows
+the club teams marked "ours" there, under their registry names; a team is added or renamed in the registry, not here.
+The registry fetches Twizzit every night. A friendly that is not in Twizzit is added to the registry by hand.
+
+The browser asks `/api` on its own origin. The dev server (`proxy.conf.json`) and nginx (`nginx.conf`) pass that on to
+https://korfbal-registry.apps.local.vitalnet.cc, so both need the LAN. The registry has no login, so nginx passes only
+`GET /api/games` and `GET /api/team-seasons`.
+
+It runs on the Pi at https://korfbalcal.apps.local.vitalnet.cc (LAN only). The old copy on GitHub Pages
+(`npm run deploy`) can't reach the registry: don't deploy there any more.
 
 # Angular readme
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 19.2.4.

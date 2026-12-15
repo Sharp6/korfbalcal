@@ -1,20 +1,7 @@
 {
   "/api": {
-    "target": "https://static.twizzit.com/v2",
+    "target": "https://korfbal-registry.apps.local.vitalnet.cc",
     "secure": true,
-    "changeOrigin": true,
-    "logLevel": "debug",
-    "pathRewrite": {
-      "^/api": ""
-    }
-  },
-  "/series-api": {
-    "target": "https://app.twizzit.com/v2",
-    "secure": true,
-    "changeOrigin": true,
-    "logLevel": "debug",
-    "pathRewrite": {
-      "^/series-api": ""
-    }
+    "changeOrigin": true
   }
 }

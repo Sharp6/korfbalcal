@@ -1,13 +1,12 @@
-import { Game, OTHER_TEAM_ID, TeamKind } from '../models/game.model';
+import { Game, TeamKind } from '../models/game.model';
 import { deriveTeamOptions } from './team-options';
 
 function game(teamId: string, teamLabel: string, teamKind: TeamKind, index = 0): Game {
   return {
     id: `${teamId}-${index}`,
     title: 't',
-    rawTitle: 't',
-    start: new Date(2026, 8, 5),
-    end: new Date(2026, 8, 5),
+    day: new Date(2026, 8, 5),
+    start: null,
     teamId,
     teamLabel,
     teamKind,
@@ -33,14 +32,13 @@ describe('deriveTeamOptions', () => {
     expect(options.find(o => o.id === 'U13')!.count).toBe(2);
   });
 
-  it('sorteert op soort: kern, jeugd, extern, overig', () => {
+  it('sorteert op soort: kern, jeugd, extern', () => {
     const options = deriveTeamOptions([
-      game(OTHER_TEAM_ID, 'Overig', 'onbekend'),
       game('EDEGEM A', 'Edegem A', 'extern'),
       game('U13', 'U13', 'jeugd'),
       game('A', 'VW A', 'kern')
     ]);
-    expect(options.map(o => o.label)).toEqual(['VW A', 'U13', 'Edegem A', 'Overig']);
+    expect(options.map(o => o.label)).toEqual(['VW A', 'U13', 'Edegem A']);
   });
 
   it('zet de jeugd op leeftijd, niet alfabetisch', () => {
